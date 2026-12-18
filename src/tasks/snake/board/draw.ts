@@ -22,6 +22,15 @@ const LEAF = {
 // Width of a grid line
 const GRID_LINE_WIDTH = 1;
 
+// Smallest cell size that shows grid lines
+const MIN_GRID_CELL_SIZE = 6;
+
+// Smallest cell size that shows the apple's leaf
+const MIN_LEAF_CELL_SIZE = 8;
+
+// Smallest apple radius
+const MIN_APPLE_RADIUS = 1.5;
+
 // Middle of a pixel
 const PIXEL_CENTER = 0.5;
 
@@ -66,9 +75,10 @@ function drawApple(
     const center = findCenter(apple, cellSize);
     const appleCenter = { x: center.x, y: center.y + cellSize * APPLE.drop };
     context.fillStyle = colors.apple;
-    fillCircle(context, appleCenter, cellSize * APPLE.radius);
+    fillCircle(context, appleCenter, Math.max(MIN_APPLE_RADIUS, cellSize * APPLE.radius));
 
-    // Fill the leaf
+    // Fill the leaf when cells are big enough
+    if (cellSize < MIN_LEAF_CELL_SIZE) return;
     const leafX = center.x + cellSize * LEAF.x;
     const leafY = center.y + cellSize * LEAF.y;
     context.fillStyle = colors.leaf;
@@ -107,7 +117,7 @@ export function drawSnakeGame(
     context.fillRect(0, 0, boardSize, boardSize);
 
     // 2. Draw the grid, apple and snake
-    drawGrid(context, state.gridSize, cellSize, colors.grid);
+    if (cellSize >= MIN_GRID_CELL_SIZE) drawGrid(context, state.gridSize, cellSize, colors.grid);
     drawApple(context, state.apple, cellSize, colors);
     drawSnake(context, state, cellSize, colors);
 

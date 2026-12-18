@@ -25,6 +25,9 @@ const TAIL_FADE = 0.45;
 // Which side of the head each eye is on
 const EYE_SIDES = [-1, 1];
 
+// Smallest cell size that shows the eyes
+const MIN_EYES_CELL_SIZE = 10;
+
 // Fill the traced shape in one color
 function fillFaded(
     context: CanvasRenderingContext2D,
@@ -108,6 +111,9 @@ function drawHead(
     traceSquare(context, head, cellSize);
     context.fillStyle = colors.snakeHead;
     context.fill();
+
+    // Draw the eyes when the cells are big enough
+    if (cellSize < MIN_EYES_CELL_SIZE) return;
 
     // Steps from the center toward the front of the head
     const center = findCenter(head, cellSize);
