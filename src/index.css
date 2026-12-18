@@ -71,3 +71,7 @@
 @utility hairline-ring {
     box-shadow: 0 0 0 0.5px var(--color-line);
 }
+
+@utility hairline-ring-strong {
+    box-shadow: 0 0 0 0.5px var(--color-line-strong);
+}

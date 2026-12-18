@@ -8,16 +8,31 @@ import type { SnakeAction } from '../direction';
 // Picks the next move in a game
 export type ChooseAction = (state: SnakeState) => SnakeAction;
 
-// What moves the snake, or null to hold it still
+// What moves the snake, and how fast, or null to hold it still
 interface UseSnakeLoopParams {
+    speed: BoardSpeed;
     chooseAction: ChooseAction | null;
 }
 
 // Game on the board, its finished games, and a way to start fresh ones
 export type UseSnakeLoopResult = ReturnType<typeof useSnakeLoop>;
 
-// Time between moves
-const MOVE_INTERVAL_MS = 75;
+// Board speeds
+export const BOARD_SPEEDS = ['0.25×', '1×', '2×', 'Max'] as const;
+
+// How fast the board plays
+export type BoardSpeed = (typeof BOARD_SPEEDS)[number];
+
+// Default speed
+export const DEFAULT_BOARD_SPEED: BoardSpeed = '1×';
+
+// Time between moves at each speed
+const MOVE_INTERVALS_MS: Record<BoardSpeed, number> = {
+    '0.25×': 300,
+    '1×': 75,
+    '2×': 37.5,
+    Max: 16,
+};
 
 // Pause on a finished game before next one starts
 const RESTART_DELAY_MS = 500;
@@ -31,7 +46,7 @@ function startGame(seeds: number[] | null, gameIndex: number): SnakeState {
 }
 
 // Plays snake on the board, one move per interval
-export function useSnakeLoop({ chooseAction }: UseSnakeLoopParams) {
+export function useSnakeLoop({ speed, chooseAction }: UseSnakeLoopParams) {
     // ----- Data/Derived State -----
 
     // Seeds to play in order, or null for random games
@@ -77,9 +92,9 @@ export function useSnakeLoop({ chooseAction }: UseSnakeLoopParams) {
         if (game.endReason !== null || chooseAction === null) return;
         const intervalId = setInterval(() => {
             setGame((prev) => stepSnakeGame(prev, chooseAction(prev)));
-        }, MOVE_INTERVAL_MS);
+        }, MOVE_INTERVALS_MS[speed]);
         return () => clearInterval(intervalId);
-    }, [game.endReason, chooseAction]);
+    }, [game.endReason, chooseAction, speed]);
 
     // Start the next game after the current one ends
     useEffect(() => {

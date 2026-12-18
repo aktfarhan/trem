@@ -2,20 +2,32 @@ import TestResults from './TestResults';
 import { TEST_SET_SIZE } from '../test-set';
 import StatNumber from '../../../components/StatNumber';
 import ToolButton from '../../../components/ToolButton';
+import ButtonGroup from '../../../components/ButtonGroup';
+import { BOARD_SPEEDS, type BoardSpeed } from '../board/useSnakeLoop';
 import { IconFlask, IconPlayerSkipForward } from '@tabler/icons-react';
 import type { GameResults } from '../fitness';
 
 interface TestBarProps {
     score: number;
+    speed: BoardSpeed;
     results: GameResults;
     runNumber: number;
     isSkipping: boolean;
     onSkip: () => void;
+    onSpeedChange: (speed: BoardSpeed) => void;
 }
 
 const ICON_SIZE = 12;
 
-function TestBar({ score, results, runNumber, isSkipping, onSkip }: TestBarProps) {
+function TestBar({
+    score,
+    speed,
+    results,
+    runNumber,
+    isSkipping,
+    onSkip,
+    onSpeedChange,
+}: TestBarProps) {
     // Whether test games are left to play in the background
     const canSkip = !isSkipping && results.gamesPlayed < TEST_SET_SIZE;
 
@@ -33,7 +45,10 @@ function TestBar({ score, results, runNumber, isSkipping, onSkip }: TestBarProps
                     </span>
                 </span>
             </div>
-            <div className="mt-2.5 flex h-7.5 items-center justify-end">
+            <div className="mt-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                    <ButtonGroup value={speed} options={BOARD_SPEEDS} onChange={onSpeedChange} />
+                </div>
                 <ToolButton icon={IconPlayerSkipForward} isDisabled={!canSkip} onClick={onSkip}>
                     Skip
                 </ToolButton>

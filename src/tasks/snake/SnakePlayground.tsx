@@ -13,7 +13,7 @@ import { useElementSize } from '../../hooks/useElementSize';
 import { useSnakeTesting } from './training/useSnakeTesting';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSnakeTraining } from './training/useSnakeTraining';
-import { useSnakeLoop, type ChooseAction } from './board/useSnakeLoop';
+import { DEFAULT_BOARD_SPEED, useSnakeLoop, type ChooseAction } from './board/useSnakeLoop';
 
 function SnakePlayground() {
     // Middle column's free space, header and footer
@@ -31,6 +31,9 @@ function SnakePlayground() {
     // Whether the board plays the test set
     const [isTesting, setIsTesting] = useState(false);
 
+    // How fast the board plays the test set
+    const [testSpeed, setTestSpeed] = useState(DEFAULT_BOARD_SPEED);
+
     // Training in the background, and its latest results
     const training = useSnakeTraining();
     const { status } = training.state;
@@ -44,8 +47,9 @@ function SnakePlayground() {
         return (game) => chooseModelAction(game, kept.model);
     }, [runCount, kept]);
 
-    // Game on the board
-    const loop = useSnakeLoop({ chooseAction });
+    // Game on the board, at the test speed while testing
+    const boardSpeed = isTesting ? testSpeed : DEFAULT_BOARD_SPEED;
+    const loop = useSnakeLoop({ speed: boardSpeed, chooseAction });
     const { game, results } = loop.data;
     const { restart } = loop.actions;
 
@@ -111,10 +115,12 @@ function SnakePlayground() {
                             {isTesting ? (
                                 <TestBar
                                     score={game.score}
+                                    speed={testSpeed}
                                     results={testResults}
                                     runNumber={runCount}
                                     isSkipping={isSkipping}
                                     onSkip={handleSkip}
+                                    onSpeedChange={setTestSpeed}
                                 />
                             ) : (
                                 <TrainingTimeline
