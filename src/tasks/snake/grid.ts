@@ -15,6 +15,16 @@ export const OFFSET_BY_DIRECTION: Record<Direction, Cell> = {
 };
 
 /**
+ * Writes a grid size.
+ *
+ * @param gridSize - Width and height of the grid.
+ * @returns Width by height.
+ */
+export function formatGridSize(gridSize: number): string {
+    return `${gridSize} × ${gridSize}`;
+}
+
+/**
  * Checks whether two cells are the same square.
  *
  * @param first - One cell to compare.

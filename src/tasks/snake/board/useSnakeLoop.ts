@@ -1,8 +1,8 @@
 import { stepSnakeGame } from '../step';
+import { NO_RESULTS, type GameResults } from '../fitness';
 import { createSnakeGame, type SnakeState } from '../game';
 import { pickRandomSeed } from '../../../lib/seeded-random';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GameResults } from '../fitness';
 import type { SnakeAction } from '../direction';
 
 // Picks the next move in a game
@@ -12,6 +12,13 @@ export type ChooseAction = (state: SnakeState) => SnakeAction;
 interface UseSnakeLoopParams {
     speed: BoardSpeed;
     chooseAction: ChooseAction | null;
+}
+
+// Games to play in order on a grid
+export interface OrderedGames {
+    seeds: number[];
+    played: GameResults;
+    gridSize: number;
 }
 
 // Game on the board, its finished games, and a way to start fresh ones
@@ -37,20 +44,18 @@ const MOVE_INTERVALS_MS: Record<BoardSpeed, number> = {
 // Pause on a finished game before next one starts
 const RESTART_DELAY_MS = 500;
 
-// Results before any game finishes
-const NO_RESULTS: GameResults = { appleCount: 0, gamesPlayed: 0 };
-
 // Start a game from the seed at its place in order, or a random seed
-function startGame(seeds: number[] | null, gameIndex: number): SnakeState {
-    return createSnakeGame(seeds ? seeds[gameIndex] : pickRandomSeed());
+function startGame(ordered: OrderedGames | null, gameIndex: number): SnakeState {
+    if (!ordered) return createSnakeGame(pickRandomSeed());
+    return createSnakeGame(ordered.seeds[gameIndex], ordered.gridSize);
 }
 
 // Plays snake on the board, one move per interval
 export function useSnakeLoop({ speed, chooseAction }: UseSnakeLoopParams) {
     // ----- Data/Derived State -----
 
-    // Seeds to play in order, or null for random games
-    const [seeds, setSeeds] = useState<number[] | null>(null);
+    // Games to play in order, or null for random games
+    const [ordered, setOrdered] = useState<OrderedGames | null>(null);
 
     // Game currently on the board
     const [game, setGame] = useState(() => startGame(null, 0));
@@ -68,22 +73,23 @@ export function useSnakeLoop({ speed, chooseAction }: UseSnakeLoopParams) {
     }, [game.endReason, game.score, pastResults]);
 
     // Whether every seed has been played
-    const isOutOfSeeds = seeds !== null && results.gamesPlayed >= seeds.length;
+    const isOutOfSeeds = ordered !== null && results.gamesPlayed >= ordered.seeds.length;
 
     // ----- Action Handlers -----
 
-    // Start fresh games from these seeds in order
-    const restart = useCallback((nextSeeds: number[] | null = null) => {
-        setSeeds(nextSeeds);
-        setPastResults(NO_RESULTS);
-        setGame(startGame(nextSeeds, 0));
+    // Carry on these games in order, or start random games
+    const restart = useCallback((nextOrdered: OrderedGames | null = null) => {
+        const played = nextOrdered?.played ?? NO_RESULTS;
+        setOrdered(nextOrdered);
+        setPastResults(played);
+        setGame(startGame(nextOrdered, played.gamesPlayed));
     }, []);
 
     // Start the next game, keeping the finished ones' results
     const startNextGame = useCallback(() => {
         setPastResults(results);
-        setGame(startGame(seeds, results.gamesPlayed));
-    }, [seeds, results]);
+        setGame(startGame(ordered, results.gamesPlayed));
+    }, [ordered, results]);
 
     // ----- Effects -----
 

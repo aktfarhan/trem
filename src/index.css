@@ -15,11 +15,14 @@
     --tracking-tight: -0.02em;
     --spacing-timeline: 61.5px;
     --radius-color-square: 3px;
+    --radius-menu: 10px;
+    --shadow-menu: 0 8px 24px rgb(0 0 0 / 0.5);
     --color-page: #141413;
     --color-surface: #1c1c1a;
     --color-ink: #f1efe8;
     --color-ink-muted: #b4b2a9;
     --color-ink-faint: #888780;
+    --color-accent: #5dcaa5;
     --color-line: rgb(255 255 255 / 0.1);
     --color-line-strong: rgb(255 255 255 / 0.22);
     --color-warning: #fac775;

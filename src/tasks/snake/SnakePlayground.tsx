@@ -4,10 +4,11 @@ import TestBar from './training/TestBar';
 import { DEFAULT_GRID_SIZE } from './game';
 import { chooseModelAction } from './model';
 import SnakeBoard from './board/SnakeBoard';
-import { TEST_SET_SEEDS } from './test-set';
 import { DEFAULT_TRAINING_SETTINGS } from './train';
 import TrainingHeader from './training/TrainingHeader';
+import { NO_RESULTS, type GameResults } from './fitness';
 import { pickRandomSeed } from '../../lib/seeded-random';
+import { TEST_SET_SEEDS, TEST_SET_SIZE } from './test-set';
 import TrainingTimeline from './training/TrainingTimeline';
 import { useElementSize } from '../../hooks/useElementSize';
 import { useSnakeTesting } from './training/useSnakeTesting';
@@ -34,11 +35,18 @@ function SnakePlayground() {
     // How fast the board plays the test set
     const [testSpeed, setTestSpeed] = useState(DEFAULT_BOARD_SPEED);
 
+    // Test grid, and the results saved
+    const [testGridSize, setTestGridSize] = useState(DEFAULT_GRID_SIZE);
+    const [resultsByGrid, setResultsByGrid] = useState(() => new Map<number, GameResults>());
+
     // Training in the background, and its latest results
     const training = useSnakeTraining();
     const { status } = training.state;
     const { kept, report, runCount, runSettings } = training.data;
     const { stop, pause, start, resume } = training.actions;
+
+    // Grid the kept snake trained on
+    const trainedGridSize = runSettings?.gridSize ?? DEFAULT_GRID_SIZE;
 
     // Moves on the board
     const chooseAction = useMemo((): ChooseAction | null => {
@@ -59,8 +67,12 @@ function SnakePlayground() {
     const isSkipping = testing.state.status === 'testing';
     const { stop: stopTesting, start: startTesting } = testing.actions;
 
+    // Saved results for the test grid
+    const savedResults = resultsByGrid.get(testGridSize);
+    const finishedResults = savedResults?.gamesPlayed === TEST_SET_SIZE ? savedResults : null;
+
     // Test games so far
-    const testResults = progress ?? results;
+    const testResults = progress ?? finishedResults ?? results;
 
     // Generation the run has reached
     const generation = report?.generation ?? 0;
@@ -72,17 +84,38 @@ function SnakePlayground() {
         restart();
     }, [start, restart]);
 
-    // Play the test set's games in order
+    // Play the test set's games in order on the trained grid
     const handleTest = useCallback(() => {
         setIsTesting(true);
-        restart(TEST_SET_SEEDS);
-    }, [restart]);
+        setTestGridSize(trainedGridSize);
+        setResultsByGrid(new Map());
+        restart({ seeds: TEST_SET_SEEDS, played: NO_RESULTS, gridSize: trainedGridSize });
+    }, [trainedGridSize, restart]);
 
     // Play the test games left in the background
     const handleSkip = useCallback(() => {
         if (!kept) return;
-        startTesting(kept.model, DEFAULT_GRID_SIZE, results);
-    }, [kept, results, startTesting]);
+        startTesting(kept.model, testGridSize, results);
+    }, [kept, testGridSize, results, startTesting]);
+
+    // Save this grid's results and carry on the picked grid's test
+    const handleGridChange = useCallback(
+        (gridSize: number) => {
+            if (gridSize === testGridSize) return;
+
+            // Save the results on the grid being left
+            const nextResultsByGrid = new Map(resultsByGrid).set(testGridSize, testResults);
+            setResultsByGrid(nextResultsByGrid);
+            stopTesting();
+
+            // Carry on the picked grid's test, or replay a finished one
+            const pickedResults = nextResultsByGrid.get(gridSize) ?? NO_RESULTS;
+            const played = pickedResults.gamesPlayed < TEST_SET_SIZE ? pickedResults : NO_RESULTS;
+            setTestGridSize(gridSize);
+            restart({ seeds: TEST_SET_SEEDS, played, gridSize });
+        },
+        [testGridSize, resultsByGrid, testResults, stopTesting, restart],
+    );
 
     // End the test, and go back to random games
     const handleDoneTesting = useCallback(() => {
@@ -117,9 +150,12 @@ function SnakePlayground() {
                                     score={game.score}
                                     speed={testSpeed}
                                     results={testResults}
+                                    gridSize={testGridSize}
                                     runNumber={runCount}
                                     isSkipping={isSkipping}
+                                    trainedGridSize={trainedGridSize}
                                     onSkip={handleSkip}
+                                    onGridChange={handleGridChange}
                                     onSpeedChange={setTestSpeed}
                                 />
                             ) : (

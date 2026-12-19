@@ -2,7 +2,7 @@ import { BASIC_GROUPS } from '../observe';
 import { DEFAULT_GRID_SIZE } from '../game';
 import { describe, expect, test } from 'vitest';
 import { createSnakeModel, type SnakeModel } from '../model';
-import { scoreSnakeModel, type GameResults } from '../fitness';
+import { NO_RESULTS, scoreSnakeModel, type GameResults } from '../fitness';
 import { TEST_SET_SEEDS, TEST_SET_SIZE, testSnakeModel } from '../test-set';
 
 // Seed shared by every test
@@ -20,9 +20,6 @@ const RESEARCH_FIRST_SEED = 9_000_000;
 // Games played by the report checked partway through
 const PARTWAY_GAME_COUNT = 100;
 
-// Results before any test game is played
-const NONE_PLAYED: GameResults = { appleCount: 0, gamesPlayed: 0 };
-
 // Make the tiny model with every weight and bias at 0
 function makeStraightModel(): SnakeModel {
     const { model } = createSnakeModel(BASIC_GROUPS, TINY_HIDDEN_SIZE, SEED);
@@ -31,7 +28,7 @@ function makeStraightModel(): SnakeModel {
 }
 
 // Test the model after the games already played
-function listTestReports(model: SnakeModel, gridSize: number, played = NONE_PLAYED): GameResults[] {
+function listTestReports(model: SnakeModel, gridSize: number, played = NO_RESULTS): GameResults[] {
     const reports: GameResults[] = [];
     testSnakeModel(model, gridSize, played, (progress) => reports.push(progress));
     return reports;

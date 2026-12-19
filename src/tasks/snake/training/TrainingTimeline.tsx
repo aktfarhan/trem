@@ -1,3 +1,4 @@
+import { formatGridSize } from '../grid';
 import StatNumber from '../../../components/StatNumber';
 import type { TrainingSettings } from '../train';
 import type { TrainingStatus } from './useSnakeTraining';
@@ -13,7 +14,7 @@ function TrainingTimeline({ score, status, settings, generation }: TrainingTimel
     // Words before the score
     const describeRun = () => {
         if (!settings) return 'Your training timeline';
-        const grid = `${settings.gridSize} × ${settings.gridSize}`;
+        const grid = formatGridSize(settings.gridSize);
         if (status === 'done') return `Final model · Generation ${generation} · ${grid}`;
         return `Live · Generation ${generation} of ${settings.generationCount} · ${grid}`;
     };

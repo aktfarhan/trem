@@ -8,6 +8,9 @@ export interface GameResults {
     gamesPlayed: number;
 }
 
+// Results before any game finishes
+export const NO_RESULTS: GameResults = { appleCount: 0, gamesPlayed: 0 };
+
 /**
  * Plays a game with a model.
  *
